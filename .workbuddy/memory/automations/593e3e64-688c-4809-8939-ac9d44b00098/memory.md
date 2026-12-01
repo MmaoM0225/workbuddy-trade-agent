@@ -317,3 +317,26 @@
 - 产出：reports/daily_20261127.md（约 17 KB）+ mail_inspect_20261127.html（29.6 KB），邮件 SENT（queued=true，已核验含会商段与 P30 共 6 处），inspector 置 done(20261127, ok)，commit d365453 **push 成功**。
 - 经验：①**regime 切换会瞬间让旧 critical 的「免责理由」失效**——P29 挂起 5 天靠的是 bear/light 两条禁令，一翻 neutral 就只剩「人未裁」一条，巡检必须重算理由链而非沿用；②同一份数据里「订单 0 张」既可能是合规（bear 禁买）也可能是失效（neutral 该买），判性质只能看**当下权限**，不能看历史结论；③补跑时要把「今天是否交易日」与「有未巡检交易日」分开判，后者优先（第 4 次复用）。
 
+## 2026-11-30（第二十六次运行，成功；当日 21:00 触发，流水线 20:39 收官）
+- 交易日确认：`mcp__tushare__trade_cal` 未注入（tushare unavailable），改用 `westock/data_trade_calendar` → 20261130 isTrading=true（**11 月最后交易日**），本地三源交叉一致；下一交易日 20261201。数据基准 data/daily_20261130 齐备 **10 文件**（11-27 为 12）、无滞后；依赖 position_manager 首次 wait 即 ready。
+- 结论：**2 CRITICAL + 9 WARN + 5 INFO**。`check_pipeline --date 20261130` 退出码 0 **PASS**（唯一 WARN：crowding 落后 1 日）；9 任务 8 done + position_builder undo；7 个状态断面全 PASS（positions 勾稽差 0、trades 36 行 0 悬空、nav 27 条含当日）；17 张买单订单级 sl/tp 缺项 0（11 张卖单 trigger/reason 齐）。
+- **C-1（按上轮写死条件升 critical）**：position_builder `undo @20261128 stale-watchlist`，**第 6 个连续 0 单周期**。与前 5 周期的本质差别：本轮 regime=neutral，R-001 禁买理由消失，「0 单」不再是合规。11-28 21:15 运行时 watchlist 仍 20261120，研究员 21:45 才刷到 20261127 → 环节倒置；`task_status.py` mtime 2026-10-25、L97 仍只判 status（第 7 周未修）。**可解性已写清**：watchlist/pool/regime/available 四条件全就绪，只差重跑一次 `build_orders_live.py`（11-28 已修好新鲜度闸门）。本周整周锁定 5 只 / 14.06%。
+- **C-2（第 6 日挂起，P30 第 2 日）**：topup dry-run 55.94pp / 548,392 元未 apply。本轮新增 **P23 硬约束**——H=5<min_holdings=8 → target=14%/只，补满即 room 归零并锁死 12-06 建仓通道，形成「补也不是、不补也不是」的死结。单点解法：先重跑 pb 把 H 抬到 10，target 自动回落 7%、缺口降到约 35pp。
+- 代价显性化：当日组合 **−0.0101% vs 上证 +1.89%（超额 −1.9001pp）**，累计超额 +0.3114pp → **−1.5414pp**（连续第 2 日塌陷；两日累计创业板 +16.09%）。R-044 分解：结构拖累 1.96pp ≫ 现金 0.06pp → 该修风格不补仓位。
+- **W-7 新增（决策级）**：regime 钳制口径分歧——主口径（中期 MA20<MA60<MA120<MA250 + 收盘低于 MA60/MA250）→ neutral/cap70；若收紧为「收盘须低于 MA20」（5/5 已上穿）或「5/5 严格六线空头」（3/5）→ **bull/cap90**，差 20pp。维度穷举 8 组 score∈[4,10] final 恒 neutral → 是规则解释问题非数据问题（P32）。
+- 数据降级：tushare 未注入 → warehouse daily 20261130 未生成、northbound missing、industry_derived+same_day_derived 缺 2、官方 stk_limit 不可用；**meta.degraded=false 与实际缺口不一致**（W-1）。news items=0 第 5 日（非核心，有 hot_news 替代，W-2）。拥挤度停 20261127（42.953%，规则 f 零影响）。
+- regime 未切换（neutral 维持：score +8 / conf 0.85 / cd 1→2 / cap 70 / eff 20261201 / switched=false）。三项升级规则全不触发 → **未追加建议实时会商**。
+- 产出：reports/daily_20261130.md（14.2 KB）+ mail_inspect_20261130.html（20.1 KB），邮件 SENT（queued=true），inspector 置 done(20261130, ok)，commit 84de684 **push 成功**。
+- 经验：①上轮写死的升级条件必须本轮兑现，否则 critical 会随轮次软化；②同一故障跨 7 周复现时，最有力的表述不是「又坏了」而是「四项就绪只差一次重跑」，把可解性写清才推得动人工介入；③参数互斥（P23）与流程挂起（P30）会合流成死结，报告必须给单点解法而非并列风险。
+
+## 2026-12-01（第二十七次运行，成功；当日 21:00 触发，流水线 20:45 收官）
+- 交易日确认：trade_cal SSE 20261201 is_open=1（12-02/12-03 均开市）。数据基准 data/daily_20261201 齐备 **12 文件**（含 hot_board）、无滞后、degraded=false；warehouse 20261201.csv 5573 行 + 补跑 20261130.csv 5578 行（填补上轮 tushare 掉线缺口）；依赖 position_manager 首次 wait 即 ready，预算 0 消耗。
+- 结论：**2 CRITICAL + 12 WARN + 6 INFO**。`check_pipeline --date 20261201` **退出码 0 PASS 且无 WARN**（连续第 7 日）；9 任务 8 done + position_builder undo；8 个状态断面全 PASS（positions 勾稽差 0.00、Σweight=position_pct、5 只 sl=cost×0.92、trades 36 行 0 悬空、nav 28 条含当日）；买单单单有 sl/tp 缺项 0（11 张卖单 trigger/reason 全齐）。
+- **C-1（本轮核心，性质首次由「挂起」转为「已执行」）**：持仓管家 topup **首次 `--apply`**，生成 5 张市价单 ORD-20261201-A009~A013，**55.91pp / 548,281 元**（占 NAV 55.9%），12-02 开盘一次性成交。口径冲突：`execution_queue.topup.target_weight_rule` = cap/H = 14%/只（脚本 L189 严格实现），而 `position_limits.note` 规定 H<8 时按 default_target_holdings=10 → 7%/只。成交后 room 55.91pp→**0.1pp**，H 锁死 5（<min_holdings 8），单票 14% 距 max_single 15% 仅 1pp，风格集中度 70%。三口径对照：14%/55.91pp/0 room、8.75%/29.66pp/26 room、7%/20.91pp/35 room。**5 张均为 planned，开盘前撤单零成本 → 12-02 09:30 前三选一**。
+- **C-2（第 6 档期）**：position_builder 仍 undo @20261128 stale-watchlist；`task_status.py` mtime 2026-10-25（37 天未修）L97 仍只判 status；11-28 环节实测 pb 21:15 早于 researcher 21:45。**后果升级**：叠加 C-1 后「修好也无额度」（cap70−69.9=0.1pp），两缺陷互为锁扣。
+- 新 W 要点：W-1 orders 头部残值第 6 日（date=20261124、regime=bear/base60 与当下 neutral/70 反向、planned_new_orders=9 实际 5）；W-4 5 张补仓单 sl 为旧成本预览值（中远海控 15.19 应约 16.10，漏改则容忍 -14.5% 而非 -8%）；W-5 补仓单全 market_open 无价格保护；W-9 拥挤度主值 43.14%（rule f）但 **12 月 MTD 单日 46.6722% 已越 45**，mtd_days≥5（约 12-05）若仍≥45 → 规则 e「risk high + 禁新建仓」，届时将成「满仓+禁新建仓」；W-10 分析师明示「cap 非目标、放慢建仓」与 55.91pp 同日执行相悖（判断分歧非违规）；W-11 pending_decisions 仍只 P1~P10（第 3 轮）。
+- 当日：0 买 0 卖（第 13 次「账面无可执行买单」、连续第 11 日）；总资产 980,624（-1.9376%）、**+0.0377% vs 上证 -0.5788%（超额 +0.6165pp）**、累计 -1.9376% vs -1.0094%（累计超额 -0.9282pp，较昨回升 0.61pp）、仓位 14.09%、5 只、回撤 -3.3130% 熔断未触发。行情：涨股比 27.47%（-61.37pp）、中位 -1.10%、涨停 72/跌停 18（昨 222/0）、成交 114.31% 放量下跌、板块 38/124、主线由半导体切至稀土/小金属（通信设备 -4.16%、主力 -75.68 亿）。
+- regime 未切换（neutral，score +8→-2、conf 0.85→0.64、cd 2→3、cap 70、eff 20261202、switched=false），灵敏度 12 组穷举全 neutral（第 4 次鲁棒日）；三项升级规则全不触发 → 本轮**未追加建议实时会商**（C-1 的时限已写入下一步动作第 1 条）。
+- 产出：reports/daily_20261201.md + reports/mail_inspect_20261201.html（23.3 KB），邮件 SENT（queued=true），inspector 置 done(20261201, ok)，commit 9797e85 **push 成功**。
+- 经验：①critical 的性质会随对方的动作迁移——上轮「挂起未 apply」是违规，本轮 apply 了，风险从「未授权偏离」转为「一次性投入 56pp + 饿死建仓」，写法必须重算而非沿用；②两条各自正确的参数会被同一个 room 竞争成互斥（topup 日频 vs builder 周频），巡检应把「谁先执行」当成参数冲突的一部分；③可逆性是 critical 分级的关键变量——5 张 planned 单撤单零成本，所以给的是「12-02 09:30 前三选一」而不是事后追责。
+
