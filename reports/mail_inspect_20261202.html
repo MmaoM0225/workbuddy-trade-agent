@@ -1,0 +1,201 @@
+<!DOCTYPE html><html lang='zh-CN'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>总控巡检 20261202</title><style>
+body{margin:0;padding:0;background:#f5f6f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;color:#1f2329;}
+.wrap{max-width:880px;margin:0 auto;padding:24px 16px 44px;}
+.card{background:#fff;border-radius:10px;padding:20px 22px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.06);}
+h1{font-size:19px;margin:0 0 14px;font-weight:600;border-left:3px solid #c8102e;padding-left:10px;}
+h2{font-size:14px;margin:18px 0 10px;font-weight:600;color:#1f2329;}
+h3{font-size:13px;margin:14px 0 8px;font-weight:600;color:#646a73;}
+h4{font-size:12.5px;margin:12px 0 6px;font-weight:600;color:#8a9099;}
+p{font-size:13px;line-height:1.75;margin:6px 0;color:#2b3038;}
+ul{margin:6px 0;padding-left:20px;}
+li{font-size:13px;line-height:1.75;color:#2b3038;}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin:8px 0;}
+th{background:#f7f8fa;color:#646a73;font-weight:500;text-align:left;padding:8px 10px;border-bottom:1px solid #eceef1;}
+td{padding:8px 10px;border-bottom:1px solid #f2f3f5;vertical-align:top;}
+code{background:#f2f3f5;border-radius:3px;padding:1px 5px;font-size:12px;font-family:ui-monospace,Menlo,monospace;}
+.metric{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:6px;}
+.metric div{flex:1 1 130px;background:#fafbfc;border:1px solid #eceef1;border-radius:8px;padding:11px 13px;}
+.metric .k{font-size:11px;color:#8a9099;margin-bottom:4px;}
+.metric .v{font-size:17px;font-weight:600;}
+.footer{text-align:center;color:#a8adb5;font-size:11px;margin-top:18px;}
+.mt{width:100%;border-collapse:separate;border-spacing:7px 0;margin:0 -7px 10px;}
+.mt td{background:#fafbfc;border:1px solid #eceef1;border-radius:8px;padding:11px 13px;vertical-align:top;border-bottom:1px solid #eceef1;}
+.mt .k{font-size:11px;color:#8a9099;margin-bottom:5px;font-weight:400;}
+.mt .v{font-size:18px;font-weight:600;line-height:1.2;}
+.mt .s{font-size:11px;color:#8a9099;margin-top:3px;}
+.up{color:#c8102e;}
+.down{color:#0a8f4d;}
+.badge{display:inline-block;padding:2px 9px;border-radius:10px;font-size:11px;font-weight:600;line-height:1.6;}
+.b-bull{background:#fdecef;color:#c8102e;}
+.b-bear{background:#e8f6ee;color:#0a8f4d;}
+.b-neutral{background:#f1f2f4;color:#646a73;}
+.warnbox{background:#fffbf0;border-left:3px solid #f0a020;border-radius:0 6px 6px 0;padding:10px 14px;margin:8px 0;}
+.warnbox ul{margin:2px 0;padding-left:18px;}
+.warnbox li{font-size:12.5px;line-height:1.7;margin:3px 0;}
+.strategy{background:#f6f9ff;border-left:3px solid #3b6ef0;border-radius:0 6px 6px 0;padding:12px 14px;margin:8px 0;}
+.strategy p{margin:4px 0;font-size:13px;}
+.sig{display:inline-block;min-width:46px;padding:1px 7px;border-radius:4px;font-size:11px;font-weight:600;margin-right:6px;}
+.sig-short{background:#e8f6ee;color:#0a8f4d;}
+.sig-long{background:#fdecef;color:#c8102e;}
+.sig-neutral{background:#f1f2f4;color:#646a73;}
+.dimrow td{font-size:12.5px;}
+.detail{color:#4e5561;font-size:12.5px;line-height:1.7;}
+hr.sep{border:0;border-top:1px dashed #e6e8eb;margin:16px 0;}
+</style></head><body><div class='wrap'><div class='card'><h1>总控巡检 20261202</h1><p style='color:#8a9099;font-size:12px;margin:0'>生成于 20261202</p></div><div class='card'><h2>每日巡检 20261202</h2>
+<ul>
+<li>运行时点：2026-12-02 21:00（交易日，SSE <code>trade_cal</code> is_open=1；下一交易日 20261203）</li>
+<li>数据基准：<code>data/daily_20261202/</code>（当日目录存在，无滞后）</li>
+<li>参数线：v3.3（<code>knowledge/params_v3.3.json</code>）</li>
+<li>依赖等待：<code>position_manager</code> 首次 <code>wait</code> 即 ready（退出码 0），5 次重试预算 0 消耗</li>
+<li>巡检范围：只读 <code>state/</code>、<code>data/</code>、<code>reports/</code>；本次仅写 <code>reports/daily_20261202.md</code> 与 <code>state/tasks/inspector.json</code></li>
+</ul>
+<h3>0. 结论</h3>
+<p>1. <b>流水线四环节全部收官，<code>check_pipeline --date 20261202</code> 退出码 0 PASS</b>（唯一提示为 crowding 数据口径说明，非失败）。9 任务 8 done + <code>position_builder</code> undo。</p>
+<p>2. <b>昨日挂起 5 日的补仓单今日全量执行</b>：A009~A013 五张开盘市价成交，103,500 股 / 545,164 元，仓位 14.09% → <b>69.53%</b>，距 cap 70 仅 <b>0.47pp</b>。挂起争议（C-1）由「未授权偏离」转为「已执行后的额度锁死」。</p>
+<p>3. <b>满仓与建仓链路互为死锁（C-1）</b>：<code>position_builder</code> 第 7 个连续 0 单周期，同时 room 0.47pp &lt; <code>min_gap</code> 1.50pp → 明日 topup 判定「不补」，12-06 建仓经理<b>仍将产出 0 张新单</b>，持仓数锁死 5 只（&lt; <code>min_holdings</code> 8）。</p>
+<p>4. <b>R-037 结构破坏规则首次连续作用于补仓标的（C-2）</b>：001391、600575 双双触发但未减仓（规则正文允许「不减 + 书面理由」）；两只当日仍获补仓且止损被摊薄下移，合计 271,166 元 = 27.8% NAV 暴露在结构破坏状态。</p>
+<p>5. 组合当日 <b>-0.4923% vs 上证 +0.3978%（超额 -0.8901pp）</b>，累计超额由 -0.9282pp 塌至 <b>-1.8004pp</b>（连续第 3 日扩大）。5 只全在非主线侧（水运/化工/仓储/专用机械/火电），当日主线为科技（IT服务 +5.51%、半导体 +2.26%）。</p>
+<p>6. <b>无 CRITICAL 级流水线故障</b>（数据齐备、校验 PASS、订单止损止盈零缺失）；2 项 CRITICAL 均为<b>决策级</b>（规则冲突 / 额度死锁），需人工裁定，非系统损坏。</p>
+<h3>1. 流水线核验</h3>
+<h4>a. 数据员（data_officer）— done @20:06，有降级</h4>
+<table>
+<tr><th>检查项</th><th>结果</th></tr>
+<tr><td><code>data/daily_20261202/</code> 目录</td><td>存在，12 文件</td></tr>
+<tr><td>核心文件齐全性</td><td>indices / market_overview / sector_ranking / news / hot_news / <b>hot_board</b> / dragon_tiger / northbound / cross_check / meta / industry_derived / same_day_derived 全在</td></tr>
+<tr><td>meta.degraded</td><td><code>false</code>（但 notes 内含 4 项降级说明，见第 3 节）</td></tr>
+<tr><td>meta.check_result</td><td>exit_code=0，result=PASS</td></tr>
+<tr><td>取数时点</td><td><b>20:01</b>（早于计划 23:00，连续多日；news/hot_news/hot_board 为 20:01 快照）</td></tr>
+</table>
+<p>降级明细：<code>market_overview.margin</code> 行空（连续缺失）；<code>valuation</code> 源端日期 2026-12-01（T-1，PE_TTM 19.21、5 年分位 74.21% 第 2 日越 70%）；<code>news.json</code> items=0（连续第 7 个交易日）；<code>SECTOR_WIDTH</code> 标签「防御为主（上涨板块 20~40%）」与申万二级实测 <b>82/124 = 66.13% 上涨</b>方向相反（cross_check 已判 conflict，下游改用 <code>sector_ranking.json</code>）。</p>
+<h4>b. 市场分析师（market_analyst）— done @20:20，regime 未切换</h4>
+<ul>
+<li><code>state/regime.json</code> date = <b>20261202</b>，与数据基准日一致。</li>
+<li><code>severity = null</code> —— 当前 regime = neutral，<b>不要求 light/heavy</b>；<code>severity</code> 缺失仅在 bear 下构成缺陷，本次合规。</li>
+<li>regime 值：neutral / score <b>+6</b>（前值 -2）/ conf <b>0.82</b> / confirmed_days 3→<b>4</b> / cap <b>70</b> / effective_from 20261203 / <code>switched = false</code> / risk_level medium。</li>
+<li>六维拆解：趋势 0（严格六线空头 0/5，MA5&gt;MA10 五指数全线；中期 MA20&lt;MA60&lt;MA120&lt;MA250 仍 5/5）、宽度 +2（涨股比 68.13%/68.20% 未破 70，取 0~+2 之间由情绪档补足，详见 evidence）、情绪 +2、量能 +2、资金 +2、板块 +2（板块宽度 82/124 修复）。<b>纯分数曾触 bull 档，被趋势钳制降为 neutral（P32 口径未定），当日结论不因口径改变</b>（8 组穷举 final 恒 neutral）。</li>
+<li><code>tag_conflicts</code> 4 条（1 conflict + 3 partial），全部已在 <code>pending_human_action</code> 标注，未影响当日映射。</li>
+</ul>
+<h4>c. 持仓管家（position_manager）— done @20:37，产物完整</h4>
+<table>
+<tr><th>检查项</th><th>结果</th></tr>
+<tr><td><code>reports/position_review_20261202.md</code></td><td>存在（20,445 字节，20:45 完成全文）</td></tr>
+<tr><td>卖出决策记录完整性</td><td>当日卖出 <b>0</b> 笔，无 trigger/reason 缺项；「触发但决定不减」的两只（001391/600575）在 8.1 写明动作、算术、新失效位与自我披露，符合 R-037 正文「不减必须写明理由」分支</td></tr>
+<tr><td>换仓记录 / qs 对比</td><td>当日无换仓，不适用</td></tr>
+<tr><td>净值序列</td><td><code>state/nav_history.jsonl</code> 已追加 20261202（共 29 条，起点 20261023）</td></tr>
+<tr><td>状态位</td><td>done / 20261202 / reason=ok / artifact 正确</td></tr>
+</table>
+<p><b>关键动作</b>：A009~A013 五张补仓单全部按开盘价成交，成交价 = 当日 <code>open</code>（17.86 / 14.80 / 3.76 / 4.22 / 3.04），符合 v2.4 口径；成交后按新加权成本重算 sl/tp（5 只均 = cost×0.92 / cost×1.20，逐项核对通过）。</p>
+<p><b>自我披露事项</b>：本轮曾生成 <code>ORD-20261202-S001/S002</code> 两张卖单，完成「减仓→次日补回」算术复核后在同一轮内撤回。核查结果：<code>orders.json</code> 现存 33 张（执行前 33 张），无 S 单残留；<code>trades.jsonl</code> 无对应行。<b>属状态抖动，无残留，不作为违规</b>（I-1）。</p>
+<h4>d. 任务状态 — 8 done / 1 undo</h4>
+<p>见第 2 节。<code>position_builder</code> 为唯一非 done 项。</p>
+<h3>2. 任务状态（<code>task_status.py list</code> 快照）</h3>
+<table>
+<tr><th>任务</th><th>status</th><th>date</th><th>reason</th><th>artifact</th></tr>
+<tr><td>data_officer</td><td>done</td><td>20261202</td><td>ok</td><td>data/daily_20261202</td></tr>
+<tr><td>market_analyst</td><td>done</td><td>20261202</td><td>ok</td><td>state/regime.json</td></tr>
+<tr><td>position_manager</td><td>done</td><td>20261202</td><td>ok</td><td>reports/position_review_20261202.md</td></tr>
+<tr><td>inspector</td><td>doing→done</td><td>20261202</td><td>ok</td><td>reports/daily_20261202.md</td></tr>
+<tr><td>stock_picker</td><td>done</td><td>20261127</td><td><b>null</b></td><td>state/pool.json</td></tr>
+<tr><td>researcher</td><td>done</td><td>20261128</td><td>ok</td><td>state/watchlist.json</td></tr>
+<tr><td><b>position_builder</b></td><td><b>undo</b></td><td><b>20261128</b></td><td><b>stale-watchlist</b></td><td>null</td></tr>
+<tr><td>reviewer</td><td>done</td><td>—</td><td>ok</td><td>—</td></tr>
+<tr><td>archivist</td><td>done</td><td>—</td><td>ok</td><td>—</td></tr>
+</table>
+<p>注：<code>position_builder</code> 自 11-28 21:15 起零变化（第 7 个连续 0 单周期），下一次周度窗口为 20261205 夜（周六 21:30 起）。</p>
+<h3>3. 数据状态</h3>
+<table>
+<tr><th>项</th><th>值</th></tr>
+<tr><td>record_counts</td><td>indices 5 / market_overview 8 维 / sector_top_gainers 15 / sector_bottom_losers 10 / news <b>0</b> / hot_news 20 / hot_board 15 / dragon_tiger 74 只（top10 榜 10 条）/ northbound 1</td></tr>
+<tr><td>degraded</td><td><code>false</code>（meta 口径）；实际含 4 项维度级降级</td></tr>
+<tr><td>check_result</td><td>PASS / exit_code 0</td></tr>
+<tr><td>数据来源</td><td>indices=tushare/index_daily，dragon_tiger=tushare/top_list，northbound=tushare/moneyflow_hsgt；market_overview/sector_ranking/news/hot_news/hot_board=westock —— <b>双连接器同时健康</b>（11-30 的 tushare 掉线已恢复）</td></tr>
+<tr><td>全市场日线</td><td><code>data/warehouse/daily/20261202.csv</code> 已生成（5,575 只可比样本）</td></tr>
+<tr><td>当日行情</td><td>上证 3,667.76 (+0.3978%)、深证 11,062.43 (+0.5542%)、创业板 2,484.30 (+0.6160%)、沪深300 4,076.09 (<b>-0.1513%</b>)、中证500 6,572.84 (+1.1773%)；涨股比 68.20%、个股中位 +0.90%、涨停 89/跌停 1、成交 <b>18,348.62 亿（环比 -4.31%）</b></td></tr>
+<tr><td>拥挤度</td><td>主值 43.1391%（11 月完整月，watch/升温，规则 f「35~45 仅记录不干预」）；<b>MTD 46.7329%（12 月第 2 日）、单日 47.6358%、ma3 43.547%</b>，均越 warn 45，受月初保护（min_days=5）暂不判定，首个生效日 <b>20261208</b></td></tr>
+</table>
+<h3>4. 状态文件校验</h3>
+<table>
+<tr><th>文件</th><th>校验项</th><th>结果</th></tr>
+<tr><td><code>state/pool.json</code></td><td>结构完整，50 只</td><td>PASS（时效 FAIL：date 20261127，滞后 3 个交易日）</td></tr>
+<tr><td><code>state/watchlist.json</code></td><td>结构完整，19 只</td><td>PASS（时效 FAIL：date 20261127，同上）</td></tr>
+<tr><td><code>state/regime.json</code></td><td>date=20261202 匹配；severity=null 合规（neutral）；cap 70 与 params 一致</td><td>PASS</td></tr>
+<tr><td><code>state/positions.json</code></td><td>as_of=20261202；Σmv=678,492=顶层 mv（差 0.00）；mv+cash=975,796=total_asset；Σweight=69.532=position_pct；5 只 sl=cost×0.92、tp=cost×1.20 全对</td><td>PASS</td></tr>
+<tr><td><code>state/orders.json</code></td><td>33 张结构完整；15 张未过期买单 sl/tp 齐全（缺项 0）；11 张卖单 trigger/reason 齐全；无订单级 sl 缺失</td><td>PASS（头部字段 FAIL：见 W-2）</td></tr>
+<tr><td><code>state/trades.jsonl</code></td><td>46 行，只追加；order_id 悬空 <b>0</b></td><td>PASS</td></tr>
+<tr><td><code>state/nav_history.jsonl</code></td><td>29 条，含 20261202</td><td>PASS</td></tr>
+</table>
+<p>组合快照（20261202 收盘）：</p>
+<table>
+<tr><th>标的</th><th>行业</th><th>权重</th><th>成本</th><th>收盘</th><th>止损</th><th>止盈</th><th>说明</th></tr>
+<tr><td>601919 中远海控</td><td>水运</td><td>14.02%</td><td>17.5753</td><td>18.00</td><td>16.17</td><td>21.09</td><td>距 max_single 0.98pp</td></tr>
+<tr><td>002601 龙佰集团</td><td>化工原料</td><td>13.93%</td><td>14.7930</td><td>14.78</td><td>13.61</td><td>17.75</td><td>贴近成本</td></tr>
+<tr><td>001391 国货航</td><td>仓储物流</td><td>13.88%</td><td>3.7967</td><td>3.71</td><td>3.49</td><td>4.56</td><td><b>R-037 触发</b></td></tr>
+<tr><td>600320 振华重工</td><td>专用机械</td><td>13.79%</td><td>4.2218</td><td>4.14</td><td>3.88</td><td>5.07</td><td>—</td></tr>
+<tr><td>600575 淮河能源</td><td>火力发电</td><td>13.91%</td><td>3.0510</td><td>3.01</td><td>2.81</td><td>3.66</td><td><b>R-037 触发</b></td></tr>
+</table>
+<ul>
+<li>仓位 69.53%，现金 297,304（30.47%），5 只，单行业最大 14.02%（&lt;30%），总资产 975,796（-2.4204%）。</li>
+<li>熔断：防前视口径回撤 <b>-3.2765%</b>（峰值 1,013,843），距 -8% 观察线 4.7pp、距 -15% 降仓线 11.7pp，未触发。</li>
+</ul>
+<h3>5. 异常清单</h3>
+<h4>CRITICAL</h4>
+<p><b>C-1｜建仓链路与满仓额度互为死锁（第 7 个连续 0 单周期）</b></p>
+<ul>
+<li>事实：<code>position_builder</code> undo @20261128 <code>stale-watchlist</code>；<code>task_status.py</code>（mtime <b>2026-10-25，38 天未修</b>）第 97 行 <code>cmd_wait</code> 仍只判 status 不看 date，周六环节倒置（pb 21:15 早于 researcher 21:45）未变。</li>
+<li>现状叠加：仓位 69.53%，room = 70 − 69.53 = <b>0.47pp ≈ 4,586 元</b> &lt; <code>min_gap</code> 1.50pp → 明日 topup 判定「本轮不补」；<code>cap/H = 70/5 = 14%/只</code> 的目标口径使「新增第 6 只」等于摊薄既有 5 只，脚本不会产生新单。</li>
+<li>后果：即便 12-05 夜修好 wait，建仓经理仍将 0 单，持仓数锁死 5 只（&lt; <code>min_holdings</code> 8，第 7 个交易日）；单票 14% 位置固化，<code>default_target_holdings=10（7%/只）</code> 的口径无法生效。</li>
+<li>性质：<b>不是流水线故障，是参数口径（<code>cap/H</code> vs <code>default_target_holdings</code>）与满仓状态共同造成的死锁</b>，需人工裁定 P31/P33（昨日 C-2 遗留，本轮已由「无额度」坐实）。</li>
+</ul>
+<p><b>C-2｜R-037 与 v3.3 每日补仓直接对冲，且补仓摊薄止损（规则冲突未裁定）</b></p>
+<ul>
+<li>事实：001391（收盘 3.71 &lt; 20 日低 3.74）、600575（3.01 &lt; 3.05）双双触发 R-037，本轮减仓 <b>0</b>，持仓管家按 R-037 正文「不减 + 书面理由」分支处理，理由为「减半后次日 topup 必然原价买回，净效果为手续费 + 已实现亏损」。</li>
+<li>算术复核成立：room 明日 14.36pp，两只缺口各 ~7pp ≥ min_gap 1.50 → 确会被买回。</li>
+<li>但代价已发生：两只当日仍获补仓 89,260 元（国货航 29,300 股、淮河 36,000 股为全仓一次性），<b>补仓价低于原成本 → 按 R-012 重算后止损下移</b>（国货航 3.63→3.49、淮河 2.85→2.81），即「加仓放宽了保护」。两只合计 271,166 元 = <b>27.8% NAV</b> 处于结构破坏状态，止损距现价 -5.93% / -6.64%，最大再亏约 1.7 万元（1.75% NAV）。</li>
+<li>历史累积：600575 自 11-13 起已 <b>6 次触发</b>（11-24/25/26/30、12-01、12-02）、001391 <b>2 次</b>（11-26、12-02），均未减 → 若逐日机械执行，600575 原 9,100 股两周内会被砍至 500 股以下；现状则是相反方向的「零减仓」。</li>
+<li>待裁定（持仓管家已提出，巡检确认）：<b>P34</b> <code>structure_break.max_rounds</code>（止盈侧已有 max_rounds=1，减仓侧无）；<b>P35</b> <code>daily_position_manage.py</code> 的 topup 只排除 <code>take_profit_moved</code>，不读结构破坏状态；<b>P36</b> R-012「已保本不下调」未覆盖「加仓摊薄导致止损下移」，建议改 <code>max(新算值, 原值)</code>。</li>
+<li>性质：<b>规则冲突，非执行违规</b>；但 C-2 与 C-1 共享同一根因（<code>cap/H</code> 补仓口径无闸门），应同批处理。</li>
+</ul>
+<h4>WARN</h4>
+<table>
+<tr><th>编号</th><th>事项</th><th>依据 / 影响</th></tr>
+<tr><td>W-1</td><td><code>position_builder</code> 第 7 个连续 0 单周期，wait 的 date 判定 38 天未修</td><td>见 C-1；下次窗口 20261205 夜</td></tr>
+<tr><td>W-2</td><td><code>orders.json</code> 头部残值第 7 个交易日未刷新</td><td>date=20261124、regime=<b>bear</b>、base_position_pct=60、planned_new_orders=9（实际 0）、holdings_before=0（实际 5）；与当下 neutral/70 <b>方向相反</b>，仅作快照不影响执行</td></tr>
+<tr><td>W-3</td><td><code>pool.json</code> / <code>watchlist.json</code> 停 20261127，滞后 3 个交易日</td><td>池内 50/19 只与 12-01、12-02 两日两换挡后的科技主线错配（资源→科技→科技硬件）</td></tr>
+<tr><td>W-4</td><td>A001~A007 七张已成交买单 <code>actual_cost</code> / <code>actual_shares</code> = null（第 7 个交易日）</td><td>订单级字段未回填（tranche 级 <code>fill_amount_cny</code> 有值），影响订单级复核与 R-018 追溯</td></tr>
+<tr><td>W-5</td><td><code>news.json</code> items=0 <b>连续第 7 个交易日</b>（11-24~12-02）</td><td>源端故障，非当日新增；hot_news(20)/hot_board(15)/dragon_tiger(74) 替代有效，下游 0 命中</td></tr>
+<tr><td>W-6</td><td>数据员 20:01 提前取数（连续多日）</td><td>news/hot_news/hot_board 为 20:01 快照，缺 20:01~23:00 盘后信息；当日不影响 regime 映射（六维中四维走 tushare/仓库自算）</td></tr>
+<tr><td>W-7</td><td><code>margin</code> 维度连续缺失；<code>valuation</code> T-1 第 2 日 5 年分位 74.21% 越 70% 上界；<code>SECTOR_WIDTH</code> 标签方向相反</td><td>三处标签/维度失真，cross_check 16 项中 1 conflict + 5 partial</td></tr>
+<tr><td>W-8</td><td>拥挤度前瞻警报第 2 日：MTD 46.7329%、单日 47.6358%、ma3 43.547% 均越 warn 45</td><td>月初保护至 12-08（第 5 个交易日）；届时若 MTD ≥45 且 regime≠bull → 规则 e（risk high + 禁新建仓），将形成「满仓 69.5% + 禁新建仓」组合</td></tr>
+<tr><td>W-9</td><td>单票 14.02% 距 <code>max_single</code> 15% 仅 0.98pp（≈9,569 元）</td><td>价格上行 0.98pp 即越线，脚本无「被动超限」处置规则</td></tr>
+<tr><td>W-10</td><td><code>pending_decisions</code> 仍仅 P1~P10，P29~P36 全部未登记（第 5 轮）</td><td>待拍板真源持续散落，C-1/C-2 的裁定入口无处落账</td></tr>
+<tr><td>W-11</td><td>累计超额连续 3 日塌陷：-1.80pp（较昨 -0.9282pp 再失 0.88pp）</td><td>结构原因：5 只全在非主线侧，当日组合 -0.49% vs 个股中位 +0.90%（跑输 1.39pp）；两日累计创业板 +16.09%</td></tr>
+<tr><td>W-12</td><td>7 张 <code>expired</code> 买单仍保留 <code>pending</code> 档（各 1~2 档）</td><td>无执行风险（expired 不参与扫描），但污染状态可读性；建议 check_pipeline 增「expired 订单不得含 pending 档」断言</td></tr>
+<tr><td>W-13</td><td><code>stock_picker</code> done 但 reason=null（date=20261127）</td><td>状态语义不完整，第 3 轮</td></tr>
+<tr><td>W-14</td><td>指数定投链路 <code>index_signal</code> / <code>index_orders</code> as_of 停 <b>20261130</b>（滞后 2 个交易日）</td><td>第 13 轮，仍未纳入 check_pipeline 核验范围</td></tr>
+</table>
+<h4>INFO</h4>
+<table>
+<tr><th>编号</th><th>事项</th></tr>
+<tr><td>I-1</td><td>持仓管家曾生成 <code>ORD-20261202-S001/S002</code> 两张卖单并在同轮撤回（自披露）；<code>orders.json</code> 前后均 33 张、<code>trades.jsonl</code> 无对应行，<b>无残留</b>。属状态抖动，建议后续「先算后写」，避免写盘后再撤回</td></tr>
+<tr><td>I-2</td><td>regime 钳制口径（P32）延续：主口径 → neutral/cap 70；若「收盘须低于 MA20」或「严格六线空头」口径成立 → bull/cap 90，差 20pp。本日 8 组穷举 final 恒 neutral，不影响当日结论</td></tr>
+<tr><td>I-3</td><td>主线两日两换：12-01 资源/小金属 → 12-02 科技（IT服务 +5.51%、半导体 +2.26%、元件 +3.53%，主力资金四线同向）；组合零科技暴露，日内跑输个股中位 1.39pp</td></tr>
+<tr><td>I-4</td><td>量能口径待定（P 待登记）：20 日均值比 110.14% 但仅 4/5 指数上涨（沪深300 -0.15%），主口径 +2 / 严格 5/5 则 0，score 6 vs 4 均映射 neutral</td></tr>
+<tr><td>I-5</td><td>双连接器本轮同时健康（tushare + westock），11-30 的单边掉线已恢复；warehouse 20261130/20261201/20261202 三日连续补齐</td></tr>
+</table>
+<h4>升级规则核对</h4>
+<table>
+<tr><th>规则</th><th>判定</th></tr>
+<tr><td><code>orders.json</code> 存在缺止损的订单</td><td>否（15 张未过期买单单单有 sl/tp，卖单豁免）→ 不触发</td></tr>
+<tr><td>数据连续 2 个交易日缺失</td><td>否（12 文件齐备，核心维度全在；<code>news.json</code> 连续 7 日空但属非核心、替代源有效，按 11-25 起既定口径记 WARN）→ 不触发</td></tr>
+<tr><td>regime 当日发生切换</td><td>否（neutral→neutral，<code>switched=false</code>，cap 70 不变）→ 不触发</td></tr>
+</table>
+<p><b>三项升级规则均不触发，本报告不追加「建议实时会商」。</b> C-1/C-2 属需人工裁定的决策级事项，已在下节列明截止时点。</p>
+<h3>6. 邮件发送状态</h3>
+<p><code>send_report_mail.py --type inspect --date 20261202</code> → <b>SENT</b>（queued=true，收件人 1920442561@qq.com，HTML 副本 <code>reports/mail_inspect_20261202.html</code>）</p>
+<h3>7. 下一步动作</h3>
+<p>1. <b>12-03 09:30 前（最优先）</b>：裁定 C-2 三项——P34 <code>structure_break.max_rounds=1</code>、P35 topup 增加 R-037 触发标的排除闸门、P36 止损改为 <code>max(新算值, 原值)</code>。若不裁，明日 001391/600575 若继续触发，仍将按「不减 + 书面理由」处理，止损保护停留 3.49/2.81。</p>
+<p>2. <b>12-03 盘前</b>：确认是否接受「room 0.47pp、topup 停摆、H 锁定 5 只」的现状。若接受，则 <code>min_holdings=8</code> 应同步下调或标注豁免；若不接受，需先定 P31/P33（<code>cap/H</code> 目标口径 vs <code>default_target_holdings=10</code>），再决定是否触发一次部分减仓释放额度。</p>
+<p>3. <b>12-05 21:30 前</b>：修复 <code>task_status.py</code> 的 wait date 判定（<code>cmd_wait</code> 增加 <code>date == 当日</code> 校验）并复位 <code>position_builder</code>；否则第 8 个连续 0 单周期。同时重跑 <code>stock_picker</code>/<code>researcher</code>，把 pool/watchlist 从 20261127 推到最新（W-3）。</p>
+<p>4. <b>12-08 前</b>：拥挤度 MTD 若仍 ≥45%，规则 e 将使 risk_level=high 并禁新建仓；需提前确认「满仓 + 禁新建仓」组合下的处置顺序（先减仓释放额度，还是维持现状）。</p>
+<p>5. <b>本周内（低优先）</b>：orders.json 头部字段刷新（W-2）；A001~A007 <code>actual_cost/actual_shares</code> 回填（W-4）；<code>news.json</code> 换源或停用（W-5）；7 张 expired 单清理 pending 档（W-12）；指数链 as_of 推进或明确停用（W-14）；P29~P36 登记进 <code>pending_decisions</code>（W-10）。</p>
+<p>6. <b>巡检侧改进建议</b>：<code>check_pipeline</code> 增加三条断言——「expired 订单不得含 pending 档」、「filled 买单 <code>actual_cost</code> 非空」、「<code>position_manager</code> 必须 done 且 date=当日」。本轮无需修改任何 state/data 文件。</p></div><div class='footer'>多 Agent 协同交易框架自动生成 · 模拟盘研究记录，不构成投资建议</div></div></body></html>
