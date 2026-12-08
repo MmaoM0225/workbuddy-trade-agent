@@ -340,3 +340,38 @@
 - 产出：reports/daily_20261201.md + reports/mail_inspect_20261201.html（23.3 KB），邮件 SENT（queued=true），inspector 置 done(20261201, ok)，commit 9797e85 **push 成功**。
 - 经验：①critical 的性质会随对方的动作迁移——上轮「挂起未 apply」是违规，本轮 apply 了，风险从「未授权偏离」转为「一次性投入 56pp + 饿死建仓」，写法必须重算而非沿用；②两条各自正确的参数会被同一个 room 竞争成互斥（topup 日频 vs builder 周频），巡检应把「谁先执行」当成参数冲突的一部分；③可逆性是 critical 分级的关键变量——5 张 planned 单撤单零成本，所以给的是「12-02 09:30 前三选一」而不是事后追责。
 
+
+## 2026-12-02（第二十八次运行，成功；当日 21:00 触发，流水线 20:37 收官）
+- 交易日确认：trade_cal SSE 20261202 is_open=1（12-03/04 开市，12-05 休市）。数据基准 data/daily_20261202 齐备 12 文件、无滞后、degraded=false；依赖 position_manager 首次 wait 即 ready，预算 0 消耗。
+- 结论：**2 CRITICAL（均为决策级，非系统故障）+ 14 WARN + 5 INFO**。check_pipeline --date 20261202 退出码 0 PASS（仅 crowding 口径提示）；9 任务 8 done + position_builder undo；7 个状态断面全 PASS（positions 勾稽差 0.00、Σweight=position_pct、5 只 sl=cost×0.92、trades 46 行 0 悬空、nav 29 条含当日）；15 张未过期买单 sl/tp 缺项 0（11 张卖单 trigger/reason 齐）。
+- **C-1（上轮 C-1 转为死锁）**：昨日挂起 5 日的 A009~A013 五张补仓单今日全量开盘市价成交，103,500 股/545,164 元，仓位 14.09%→69.53%，room 0.47pp < min_gap 1.50 → 明日 topup 不补；叠加 pb 第 7 个 0 单周期 → 12-06 建仓经理仍 0 单，H 锁死 5 只（<min_holdings 8）。根因=cap/H=14%/只 与 default_target_holdings=10 口径互斥（P31/P33）。
+- **C-2（新）**：R-037 结构破坏规则与 v3.3 每日补仓直接对冲——001391(3.71<3.74)、600575(3.01<3.05) 触发但 0 减仓（规则允许「不减+书面理由」），两只当日仍获补仓且止损被摊薄下移（3.63→3.49、2.85→2.81），合计 271,166 元=27.8% NAV 处结构破坏状态。600575 累计 6 次触发未减。持仓管家提出 P34/P35/P36，巡检确认并给 12-03 09:30 截止。
+- 持仓管家自披露：本轮曾建 ORD-20261202-S001/S002 卖单后同轮撤回；核验 orders 前后均 33 张、trades 无对应行 → 无残留，记 INFO。
+- regime 未切换（neutral，score -2→+6、conf 0.82、cd 3→4、cap 70、eff 20261203、switched=false、severity=null 合规）。三项升级规则全不触发 → 本轮未追加会商。
+- 当日：5 买 0 卖；总资产 975,796（-2.4204%）、当日 -0.4923% vs 上证 +0.3978%（超额 -0.8901pp）、**累计超额 -1.8004pp（连续 3 日扩大）**、仓位 69.53%、5 只、回撤 -3.2765%。5 只全在非主线侧，当日主线科技（IT服务+5.51%）。
+- 其他：news 0 连续第 7 日（W）；pool/watchlist 停 20261127 滞后 3 日（W）；orders 头部残值第 7 日 regime=bear/base60 反向（W）；A001~A007 actual_cost=null 第 7 日（W）；拥挤度 MTD 46.73%/单日 47.64% 越 45，月初保护至 12-08（W）；单票 14.02% 距 max_single 15% 仅 0.98pp（W）；pending_decisions 仍仅 P1~P10（W）；指数链 as_of 20261130（第 13 轮）。
+- 产出：reports/daily_20261202.md + mail_inspect_20261202.html（26.1 KB），邮件 SENT（queued=true），inspector 置 done(20261202, ok)，commit 5e5e1b1 **push 成功**。
+- 经验：①critical 的性质会随执行进度迁移——同一件事 12-01 是「未授权偏离」、12-02 是「执行后额度死锁」，必须重算而非沿用；②规则冲突（R-037 vs topup）要用可复核算术证明「机械执行=确定性负贡献」，再给二选一，否则对方只能继续挂起；③「补仓摊薄致止损下移」是补仓机制自身的隐蔽副作用，只看 sl=cost×0.92 是否成立永远发现不了，必须与上一日止损值对比。
+
+## 2026-12-03（第二十九次运行，成功；当日 21:00 触发，流水线 20:35 收官）
+- 交易日确认：trade_cal SSE 20261203 is_open=1（12-04 开市，12-05/06 休市）。数据基准 data/daily_20261203 齐备 **12 文件**、无滞后、degraded=false；warehouse 20261203.csv 5576 只；依赖 position_manager 首次 wait 即 ready，预算 0 消耗。
+- 结论：**2 CRITICAL（均决策级）+ 10 WARN + 7 INFO**。check_pipeline --date 20261203 **退出码 0 PASS 且无 WARN**（连续第 8 日）；9 任务 8 done + position_builder undo；7 个状态断面全 PASS（positions 勾稽差 0、Σweight 差 0.0001、5 只 sl=cost×0.92、trades 46 行 0 新增悬空、nav 30 条含当日）；活跃买单 0 → 止损止盈缺项 0（11 张卖单豁免）。
+- **C-1 由「单点调度」升级为「双重锁定」（本轮核心发现）**：除 task_status.py wait 不看 date（mtime 2026-10-25 第 8 周未修）外，**room = 70 − 69.4395 = 0.5605pp < min_gap 1.50pp**，即使 12-06 调度顺序正确、watchlist 刷到 12-05，也必然产出 0 张新单（min_order_weight_pct=2 亦不满足）→ H 锁死 5 只（<8）。排期已非唯一原因，额度归零是独立更硬的锁。
+- **C-2 R-037 第 7 次触发仍 0 减仓**：600575 low 2.99<3.05、close 3.00<3.05；减半后 room 立变 7.52pp、target 14% 缺口 7.05pp → 次日 topup 必反向买回约 6.7 万元，互斥算术仍成立。600575+001391 = 272,175 元 = **27.98% NAV** 处结构破坏/观察态。001391 close 3.75 首次收复 20 日低 3.74，今日不触发。
+- **W-1（新，本周唯一日程性大额风险）**：拥挤度 MTD 45.9262%（3 日）、单日 45.4131% 越 45，月初保护 **20261207（12 月第 5 个交易日）解除**；若 MTD≥50 → 规则 b（cap 50 + 禁新建仓）需被动减 19.44pp/18.9 万元，若 45~50 → 仅规则 e 禁新建仓。P37 第 2 日未裁。
+- 当日：0 买 0 卖（第 14 次「账面无可执行买单」、连续第 2 日）；总资产 972,839、当日 **−0.3030% vs 上证 −0.1018%（超额 −0.2012pp）**、累计 −2.7161% vs 基准 −0.7168%（**累计超额 −2.00pp，连续 2 日走阔**）、仓位 69.44%、5 只、熔断回撤 −3.7524%（防前视）距 −15% 尚 11.25pp。
+- regime 未切换（neutral，score +6→**0**、conf 0.82→**0.55**、cd 5、cap 70、eff 20261204、switched=false）。**六维全部 0 分为近期首次**：情绪端跌停 1→16 是唯一实质恶化，其余五维均在档位中央。三项升级规则全不触发 → 未追加会商。
+- 其他 W：W-2 orders 头部残值第 8 日（date 20261124/regime=bear/base60 vs 实际 neutral/70/5 只/0 单）；W-3 pool+watchlist 停 20261127 滞后 4 日（三次主线换挡已错配，12-05 21:30/23:30 为窗口）；W-4 A001~A006 actual_cost=null 第 8 日 + 订单级 sl 偏离（A009 −6.06%、A011 +3.92%、A013 +1.54%，执行读 positions 故无害）；W-5 news 连续第 8 日空；W-6 标签失真恶化至 2 conflict + 5 partial（SECTOR_WIDTH 方向相反、VOLUME_ENERGE 差 10pp、SENTIMENT 语义相反）+ margin 缺失 + valuation T-1；W-7 7 张 expired 仍留 12 个 pending 档；W-8 指数链 as_of 停 20261201（第 14 轮）；W-9 pending_decisions 仅 P1~P10（第 5 轮）；W-10 stock_picker reason=null。
+- 产出：reports/daily_20261203.md（约 16 KB）+ mail_inspect_20261203.html（26.3 KB），邮件 SENT（queued=true，已核验含 C-1/C-2/W-1 与邮件状态行），inspector 置 done(20261203, ok)，commit 5f59534 **push 成功**。
+- 经验：①同一 critical 出现第二个独立成因时（C-1 的 room 归零），要把「原以为的根因」降级为并列因素，否则修完调度仍 0 单会被误读为没修好；②「减半后 room 变大→topup 买回」这类规则互斥必须每轮用当日 cap/room 重算，仓位一变结论就变（12-02 与 12-03 数值不同但结论一致，靠的是重算而非沿用）；③六维全 0 与单维 −6 在报告里应区别对待：前者是多空抵消的非稳态势，后者是明确方向，措辞不能都用「中性」。
+
+## 2026-12-08（第三十次运行，成功；当日 20:37 触发，上游已停摆）
+- 交易日确认：tushare 连接器 unavailable，改用 westock `data_trade_calendar`，12-07 / 12-08 / 12-09 均 isTrading=true，12-05 / 12-06 休市。数据基准：`data/daily_20261208` 与 `20261207` 均不存在 → 退至 `20261204`，标注 [数据滞后，使用 20261204]，落后 2 个交易日。
+- 依赖：`wait` 首次 ready（exit 0）但 position_manager date=20261203 —— wait 只看 status 不看 date 第 6 次复现，状态位不能替代产物新鲜度。
+- **核心结论（C-1~C-4）**：框架自 2026-12-04 20:19 全链停摆（market_analyst 卡 doing，8/9 任务 updated_at ≤12-04 20:19）→ 12-07、12-08 两交易日无 data/daily_* 与 warehouse CSV（连续 2 日 → critical，触发升级）；持仓盯盘断档 3 日（position_review 缺 3 份、positions as_of 20261203、trades 末笔 20261202）；周度链 12-05/12-06 五档期整轮未跑，pool/watchlist 停 20261127（落后 7 交易日）；指数线同步停 20261203。
+- 断供非数据质量：12-04 12 文件齐、degraded=false、`check_pipeline --date 20261204` 退出码 0 PASS。但脚本未把 regime.date / positions.as_of 与 `--date` 交叉断言（盲区 I-4：regime 20261203 vs 基准 20261204 仍 PASS）。
+- 风险回补（本轮方法）：westock kline 补 12-04/07/08 三日 OHLC 逐只核验 → 5 只持仓三日**均未触止损/止盈**（最近 001391 low 3.65 vs 止损 3.49）；600575 结构破坏（close 2.93/2.95/2.97 < 20 日低 3.05）连续 3 日触发无人裁决。12-08 回补估值 981,508（-1.85%）、仓位 69.71%（cap 70 余 0.29pp），较 12-03 的 972,839 回升 8,669。
+- 状态文件：6 项 2 FAIL（regime/positions 日期错配）、4 PASS；orders 33 张全终态、stop/tp 零缺失、pending/partial=0；trades 46 行。
+- 命名决策：报告写 `reports/daily_20261208.md`（运行日）而非 20261204。理由：协议步骤 7 默认 `<数据基准日>`=运行日，本次二者分离；取运行日才能覆盖 12-07/08 缺失事实，并避免次日仍以 20261204 为基准时同名覆盖。done 置 20261208/ok。
+- 产出：`reports/daily_20261208.md` + `mail_inspect_20261208.html`（24.1 KB），邮件 SENT（queued=true），commit `0e00148`，push 成功（需绕开 git config 里的 127.0.0.1:7897 代理）。
+- 经验：①`git push` 报 `Failed to connect over proxy` 先查 `git config http.proxy`（本机代理未启动，与 WorkBuddy 的 58971 无关），`git -c http.proxy= -c https.proxy= push` 直连可成，勿反复重试；②停摆期报告必须做「无产出日风险回补」——用 kline 补三日 OHLC 才能证明「断供但未爆雷」，否则只能报缺失、无法判定敞口；③邮件状态行仍是发送后回填，正文与文件差一行（已知未解，连续第 2 次）。

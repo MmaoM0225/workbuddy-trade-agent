@@ -1,126 +1,75 @@
 # 项目长期记忆（E:/cashfree/agent）
 
-## 项目定位
-多 Agent 协同交易框架开发工作区。目标：WorkBuddy 内多智能体量化交易闭环（选股→优选→建仓→持仓管理→复盘→经验回流）。
+多 Agent 协同量化交易框架。闭环：选股→研究→建仓→持仓管理→复盘→经验回流。
 
-## 目录边界（2026-10-25 立规）
-- `test/` = 彩排/测试专用（data/scripts/reports/state 四子目录）。所有非正式运行产物落这里，**禁止写正式 state/**。
-- 硬规则：彩排 orders 只写 `test/state/orders.json`——持仓管家工作日 23:20 会自动执行 state/orders.json 的 planned 订单，脏写=计划外建仓。
-- 正式 automation 只写 state/、data/、reports/；scripts/ 为生产脚本，彩排脚本放 test/scripts/。
-- 历史彩跑数据：test/data/20261025/（2026-10-23 基准，含 v1.2 因子得分与 v1.3 universe 重选文件 universe_200_v13.csv / fresh_codes.txt）。
+## 目录边界（硬规则）
+- `test/` = 彩排沙箱。彩排 orders **只能写 `test/state/orders.json`**——持仓管家工作日 23:20 执行 `state/orders.json` 的 planned 单，脏写=计划外建仓。
+- 正式 automation 只写 `state/`、`data/`、`reports/`；生产脚本 `scripts/`，彩排脚本 `test/scripts/`。
+- 彩排脚本读正式态须把 ROOT 指向沙箱，**禁用「改正式文件→渲染→还原」**（异常跳过还原会污染正式态，已发生）。
+- 产出文档放 `D:\ClawOutputs`。
 
-## 已定架构决策（2026-10-24）
-- 协同模式：混合模式 = 定时 automation 流水线（每日盘后/每周选股/每周复盘）+ TeamCreate 实时会商（critical 预警/regime 切换/净值波动±3% 时升级）。
-- agent 间不直接对话，通过共享状态文件协同（单一写者原则）：state/{pool,watchlist,regime,positions,orders}.json + trades.jsonl(append-only) + reviews/ + knowledge/。
-- 复盘经验必须回流：档案管理员维护 knowledge/rules.md（可执行规则）与 params_v{n}.json（参数版本化，可回滚）。
-- 风控：单票≤15%、单行业≤30%、regime 基础仓位 bull80/neutral50/bear20；三级熔断（日亏-3% 停开新仓/回撤-8% 减半/回撤-12% 清仓评估）；实盘指令最高只能到 awaiting_human_confirm，人工确认后才执行，框架不代按确认键。
+## 架构
+- 混合模式：定时 automation 流水线 + TeamCreate 实时会商（critical / regime 切换 / 净值 ±3%）。
+- 单一写者共享状态：`state/{pool,watchlist,regime,positions,orders}.json` + `trades.jsonl` + `reviews/` + `knowledge/`。
+- 计划与执行分离：建仓经理只写 planned 买单；**持仓管家集卖出决策+执行**。
+- 风控：单票≤15%、单行业≤30%；regime 仓位 bull80/neutral50/bear20；三级熔断（日亏-3/回撤-8/回撤-12）。实盘最高到 `awaiting_human_confirm`。
 
-## 用户偏好（本项目）
-- 产出文档放 D:\ClawOutputs（用户全局偏好，C 盘空间紧张）。
-- 已连接数据源：Tushare MCP、腾讯自选股 MCP。
-
-## 开放决策（待昴拍板）
-1. ~~首发选股策略方向~~ → 已定（2026-10-25）：量化多因子，参考开源因子模型（WorldQuant 101 / Alpha191 常用子集）
-2. 初始模拟资金规模（暂按默认 100 万跑，确认后新建 params v1.2 修正）
-3. Tushare 积分权限级别
-4. 实盘通道（推荐：框架出指令 + 人工复核手动下单）
-5. **次档买点与止损线重叠（2026-10-25 发现，待拍板）**：v1.7 次档区间 [-12%,-4%]，止损线 ref×0.92(-8%)，-8%~-12% 区间买入会"买了就在止损线下方"。方案 A 次档收到 [-8%,-4%]；**B 止损改锚定实际成交成本价×0.92**（推荐）；C 保持现状接受跳空无效交易。
-
-## 关键文件
-- 设计方案：D:\ClawOutputs\多Agent协同交易框架设计方案.md（v1.0）
-- 实施路线：P0 骨架 → P1 选股链路 → P2 持仓链路 → P3 复盘闭环 → P4 优化
-
-## P0 已交付（2026-10-24）
-- 骨架：E:/cashfree/agent/{data,state,reviews,reports,knowledge,scripts}；state 五文件按 schema 初始化，trades.jsonl append-only。
-- 校验脚本：scripts/check_pipeline.py（用 managed python：C:\Users\19204\.workbuddy\binaries\python\versions\3.13.12\python.exe）。
-- automation（ACTIVE）：P0-每日数据员（工作日 23:00）、P0-每日总控巡检（工作日 23:40），已统一挪到 23:00 后闲时档（原 15:35/15:50 作废），首跑 2026-10-26。
-- 数据源实测结论：tushare index_daily/trade_cal 可用；westock market_overview/flash_news 可用；**tushare news 无权限（40203）**，快讯一律走 westock。
-- 首个数据快照：data/daily_20261023/（5 指数 + 市场总览 + 14 快讯），校验 PASS。
-
-## P1 智能体编排（2026-10-24 完成）
-- **9 个 agent** 全部配好 automation（2026-10-25 决策：卖出交易员合并进持仓管家，10→9），**排班（2026-10-25 按实测耗时重排）**：工作日——数据员 23:00、市场分析师 23:10、持仓管家 23:20、总控 23:50；周六夜——选股师 21:30、研究员 23:30、建仓经理周日 00:10；周日——复盘官 22:00、档案管理员 23:10。
-- **实测耗时（排班依据）**：选股师 114 min（10-25 演示跑文件时间戳 13:25→15:19 实测）、研究员 30-60、复盘官 20-40、持仓管家 5-15、数据员 3-5、分析师 5-8、总控 5-8。原 10 分钟间隔对周六/周日线完全不够，故重排。
-- 执行模型：计划与执行分离。建仓经理只写 planned 买单；**持仓管家集卖出决策+执行于一体**（卖出触发→planned 卖单→同轮收盘价成交→回写 positions/trades/orders），纪律靠 rules.md R-002 + 复盘官周度审计（报告须列每张卖单 trigger/reason）+ 自我披露兜底。
-- 每日流水线起跑时间原因：tushare index_daily 每天 19:00 更新。
-- knowledge/ 种子文件：params_v1.0.json（默认多因子，默认模拟资金 100 万，待用户确认）、params_current.txt、rules.md（R-001~R-005 风控纪律）。
-
-## 调度模型：事件触发（2026-10-25 用户提出并落地）
-- 原模型=纯时间触发（固定间隔），实测选股师 114 min vs 10 min 间隔会读到陈旧 pool，故升级为**时间兜底 + 事件驱动**。
-- 任务状态机：state/tasks/<task>.json（9 个任务文件，单写者），status = undo/doing/done；每 agent 启动置 doing、收尾置 done（带 reason + artifact）。
-- **非交易日 = done + reason=non-trading-day**（不是 undo），下游立即通过等待并自行 skip，避免空等。
-- 下游用 scripts/task_status.py wait --deps ... 轮询：单次最多阻塞 9 min（受 Bash 10 min 上限），重复调用直到各自预算（选股师下游 20 次≈180 min，其余 4-7 次）；未就绪则记 skip_log reason=upstream-not-ready 并退出，严禁在陈旧产物上作业。
+## 9 个 agent（事件触发 = 时间兜底 + 任务状态机）
+- 工作日：数据员 23:00 → 分析师 23:10 → 持仓管家 23:20 → 总控 23:50；周六 21:30 选股师 → 23:30 研究员；周日 00:10 建仓经理；周日 22:00 复盘官 → 23:10 档案管理员。
+- `state/tasks/<task>.json` status=undo/doing/done；**非交易日 = done + reason=non-trading-day**。
+- 下游 `scripts/task_status.py wait --deps`（单次≤9min，重复到预算：选股师下游20次、其余4-7次），未就绪记 skip_log 退出，禁止用陈旧产物。
 - DAG：data_officer→market_analyst→position_manager→inspector；stock_picker→researcher→position_builder；reviewer→archivist。
-- check_pipeline.py 已加第 5 项校验（tasks 目录 + 9 文件 + 状态枚举），校验 PASS。
-- 工具：scripts/task_status.py {set|wait|get|list}；wait 退出码 0 就绪 / 1 未就绪 / 2 参数错。
 
-## P1 选股链路已激活（2026-10-25）
-- 用户确认首发策略 = 量化多因子（开源因子模型参考），params 现为 **v1.2（status=confirmed）**：17 因子 6 组（动量4：5d/10d/20d/60d；波动风险2；技术量价3：区间位置/量价相关/成交额趋势；质量4：ROE/毛利率/净利率/营收增速；估值3：EP/BP/SP；流动性1：换手），流程 = MAD 去极值 → 横截面百分位 → log 市值中性化 → 加权求和。扩展思路：同一批数据衍生多因子。
-- 选股师（周六 21:30）、个股研究员（周六 23:30）、建仓经理（周日 00:10）三个 automation 已切 ACTIVE；首跑 **2026-10-31（周六）21:30**。
-- 卖出交易员已撤销（2026-10-25）：用户选 B 方案——职责合并进持仓管家。原 prompt 五触发条件（止损/止盈/逻辑破坏/bear降仓/权重超限）已植入持仓管家步骤 4，步骤 5 同轮执行。
-- 资金规模未确认前建仓经理按默认 100 万执行（prompt 已锁定不得自行调整）。
-## 参数版本线（当前 **v1.7**，status=confirmed）
-- v1.0 默认4因子 → v1.1 七因子 → v1.2 十七因子 → v1.3 universe 收紧(剔北交所/双创/ST) → v1.4 持仓 8-12 只 + 质量归一化权重 → v1.5 买点改 close_relative_ladder(-1%/-4% 两档，-12% 保护) → v1.6 主动换仓 rotation(R-007) → **v1.7 regime 分层**：bear 门槛放宽到 -6，light(-6~-8) 只禁买不降仓，heavy(≤-8) 确认 2 日后降至 20% 且每轮只执行一次。
-- **年度回测（2025-12~2026-10，204 交易日，上证 -4.65%）v1.7 逻辑完胜**：+11.63% / 超额 +16.28% / 回撤 -10.45% / 胜率 84.8%；v1(每日降仓) -9.01%、v2(降一次) -3.15%。差别不在仓位（三代均 37-40%），在交易质量（v1 有 144 笔无效摩擦）。
-- **正式首跑（2026-10-25，基准 10-23）**：universe 1810 → Top50 → avoid 8 → buy_watch 20 → 10 张 planned 买单，regime=neutral base 50%，单票 4.64~5.46%，总仓位 49.99%。详见 D:\ClawOutputs\周末流水线运行报告_20261025.md。
+## 参数线（2026-10-28 起唯一真源 = knowledge/params_v3.0.json）
+- **v3.0 只做收敛、不改策略**：`params_current.txt` → v3.0。v1.0~v2.3 全部归档只读；v2.4~v2.7（限价成交/熔断对齐/三档买点/R-022~R-025）原本混写在 v2.3 文件里，现全部并入 v3.0。指数线 `data/index_params.json` 也并入 `index_dca` 段，不再独立升版。
+- 删除镜像：`regime_base_position_pct` 已删，唯一真源 `regime.base_position_pct`（bull 90 / neutral 70 / bear 60）。`check_pipeline.py` 的 `[params]` 段会拦住任何重建镜像、权重不归一、脚本回读废止字段的行为。
+- 待拍板集中在 `params_v3.0.json → pending_decisions`（P1 质量分口径 / P2 veto 是否回滚 AND/5% / P3 regime 90-70-60 / P4 bull_rush / P5 buy_watch 门槛 / P6 熔断 / P7 行业上限 / P9 资金 / P10 通道），共 10 项，不再散落在各处。
+- **最大盲区是 agent 提示语**，不是脚本：脚本早是新口径，建仓经理 prompt 还停在 v2.2（两档 50/50、ref×0.99/0.96、min(low20,ref) 止损），研究员 prompt 还是 AND/5% + 混合质量分。2026-10-28 已全部改为「必须跑脚本 + 只引用参数字段名」。改参数必须同步 script / params / rules / **提示语** 四处。
 
-## 演示跑与 prompt v3 修复（2026-10-25）
-- 手动演示跑验证全链路：universe=市值top200，17/17 因子激活，产出见 D:\ClawOutputs\选股演示跑报告_20261025.md；Top50 画像=大盘低波动量价值蓝筹，质量组暴露偏低待 IC 检验。
-- 选股师 prompt 已升 v3（实测修正）：① fina_indicator 必须带 ts_code（不支持全市场），报告期回退 Q3→H1→Q1；② daily/weekly/fina_indicator 支持 ts_code 逗号批量（25 只/批），**禁按 trade_date 逐日拉全市场**（上下文爆炸）；③ 20 日动量需 21 个收盘价；④ 流程=两段式：daily_basic 全市场初筛 top300 → 200 只批量取证，预算 35/40 次。
-- 接口权限备忘：stk_factor / tushare news 无权限（40203）。
-- 数据落盘习惯：全市场原始数据先写 CSV 再计算（demo 数据在 data/demo_20261025/）。
+### 历史参数线（v2.3 及以前，仅供理解回测数字）
+- v1.0 4因子 → v1.2 17因子 → v1.3 universe收紧 → v1.4 持仓8-12 → v1.5 两档买点 → v1.7 regime分层 → v1.8 财务迁研究员 → v1.9 关换仓 → **v2.0 排除器+目标区间**（target_zone: roe[0,20]/net_margin[0,20]/bp,sp[60,80]/turnover_trend[40,60]，六年+78.7%）→ v2.1 止损锚成交成本+veto(ROE<0 且 净利率<5%) → v2.2 拥挤度 → v2.3 veto 改 OR+净利率2%。
+- **v2.0 是"故意选财务平庸"**（困境反转）：低 ROE 入选不是 bug。
+- **六年回测（2019-12~2026-10，1671日，上证+28.33%）**：**v2.4 限价成交口径为准**（low≤挂单价即成交，成交价=min(open,挂单价)）——基线 AND/5%/池50 = **+57.93%**（回撤-16.12，胜率67.0，334笔，熔断0）；v2.3 OR/2%/池50/拥挤 = +46.44%（-33.19，熔断210）；v2.3 OR/2%/池150/拥挤 = +53.94%（-34.95，熔断215）；**基线+池150 与基线逐分相同**（veto 宽松时扩池无效）。
+- **旧口径（收盘价判定+收盘价成交）不可实现**：基线虚高到 +84.84%（虚高26.9pp），但 v2.3 只虚高1.7pp —— 旧口径不仅抬收益，还放大两者差距（36.67pp→真实11.49pp）。旧口径下其余对照：OR/5% = +7.74%（仓位13.5%，120笔）、AND/2% = +39.89%、OR/2%无拥挤 = +41.26%、基线+拥挤 = +30.31%。
+- **结论：净利率阈值是主开关（5%→2% 单改掉45pp），OR 是次因；拥挤度覆盖层不稳健**（基线-54pp / OR+7pp）；v2.3 真实问题是候选枯竭→持仓6-7只→单票权重翻倍→回撤翻倍→熔断反复（210笔）、avg_win 70.6%→37.7%。**最优 = 基线参数 + v2.4 口径 = +57.93%**。
+- 铁证：被 OR/2% 否决的神剑股份买入时 ROE 1.57%/净利率 1.13%，后涨 387%、301%；航天科技 269%。
+- **v2.4 成交口径（2026-10-27 落地）**：买入 `low ≤ 挂单价` 即成交，成交价 `min(open, 挂单价)`；`open < guard` 全天不买；**禁止用 close 判定、禁止用 low 当成交价**（前视）。持仓管家 prompt、回测脚本、check_pipeline 6 条断言已统一；10-26 实测旧口径成 1 只 vs 新口径成 5 只。
 
-## 数据仓库架构（2026-10-25，全市场筛选的正解）
-- **全市场筛选必须走本地仓库**，不能 API 逐批取证：5500 只 × 4 类数据 ≈ 900 次调用，上下文必爆；fina_indicator 有 200 次/分钟硬限流。
-- 仓库 data/warehouse/（已 .gitignore 排除）：daily/<交易日>.csv（21 天）、weekly/、daily_basic/、fina/（q3_all + h1_all + h1_part3）、meta/（stock_basic 含 market 字段、suspend_<date>）。
-- 四个脚本（全部 MCP 直连 JSON-RPC，落盘不进上下文，限速 0.45s/批）：update_warehouse.py（周增量）、compute_full_market.py（17 因子全市场打分，POOL_OUT 环境变量控制输出，默认 state/pool.json）、research_check_mcp.py（逐只排雷）、build_watchlist.py + build_orders_live.py。
-- **生产跑批命令（2026-10-25 定型，产物直接写正式 state/）**：
-  1. `python scripts/compute_full_market.py` → state/pool.json（权重/universe/pool_size 全部从 params_current 读，输出带 strategy_version + mode）
-  2. `POOL_IN=state/pool.json python scripts/research_check_mcp.py`（仅需刷新排雷三件套时才跑，150 次调用约 2 分钟）→ data/warehouse/research/
-  3. `POOL_IN=state/pool.json WATCHLIST_OUT=state/watchlist.json python scripts/build_watchlist.py` → state/watchlist.json
-  4. `python scripts/build_orders_live.py` → state/orders.json（v1.7 全规则，只写 buy 单）
-  5. `python scripts/check_pipeline.py` 校验 PASS
-- **【硬约束】所有 `*_20d` 因子与流动性门槛必须切 `rows[-20:]`**：仓库已 backfill 到 450 交易日，直接对全历史取 min/max/std 会把因子变成 450 日长周期因子（2026-10-25 踩过，导致 universe 从 1810 虚增到 2100、Top1 错成海正药业）。只有 mom_5d/10d/20d 用尾部 n+1 个收盘价是例外。
-- 选股师 prompt 已改仓库模式（v4）：跑 update_warehouse.py → compute_full_market.py → 校验 pool.json，禁止 MCP 逐批取证。
-- **接口批量能力实测**：daily / weekly / fina_indicator 支持 ts_code 逗号批量（25 只/批）；**balancesheet / stk_holdertrade / fina_audit 不支持批量，必须逐只**。
+## 市场拥挤度（v2.2）
+- 定义：成交额前5%个股 ÷ 全市场，**MTD 口径**（单日偏高3.5pp，禁用于阈值）。
+- 覆盖层不进方向总分（45%+ 双向：抱团瓦解 or 低位反向集中）。
+- 阈值 <20低迷/20-35正常/35-45升温/45-50警戒/≥50恶化；解除=回落<45%且连续2月环比下行。
+- `scripts/compute_crowding.py` → `data/warehouse/crowding/`；regime.json 输出 `position_cap_pct`，建仓经理优先读。
 
-## 因子与规则关键修正（2026-10-25）
-- **双创排除必须含 301/689**：创业板 = 300+301（合计 1411 只），科创板 = 688+689（618 只）。只排 300/688 会漏 476 只。
-- **财务数据缺失 = 股票出局，不是剔除因子**：否则质量组（20% 权重）因覆盖率 69% 被整体剔除，小盘垃圾股涌入 Top。
-- **Tushare daily amount 单位是千元**：5000 万元日成交额门槛 = 50,000（不是 5,000 万）。
-- 全市场 universe 漏斗（2026-10-23 实测）：5577 → 剔北交所 353 → 剔双创 2029 → 剔 ST 141 → 剔次新 32 → 剔停牌 2 → 剔无财务 859 → 剔流动性 359 → **1802 只**。
+## 数据仓库 data/warehouse/（.gitignore 排除）
+- daily/（1692 交易日全市场）、weekly/、daily_basic/、fina/（history.csv 含 pub_date 可做 PIT 回测）、meta/、research/、crowding/。
+- 四脚本 MCP 直连 JSON-RPC，落盘不进上下文，限速 0.45s/批。
+- 生产跑批：① `compute_full_market.py`→pool.json ② `research_check_mcp.py`（排雷，150次≈2min）③ `build_watchlist.py` ④ `build_orders_live.py` ⑤ `check_pipeline.py`。
+- **`build_orders_live.py` 破坏性写盘已于 2026-11-28 修复**（旧版 5 次复现，备份 `.bak_pb20261128`）：①新增新鲜度闸门 `watchlist.date < warehouse 最新交易日 → exit 3` 且不动 orders.json（旧版会拿陈价照建）；②所有写盘分支保留 `side!=buy` 与 `status=expired`（旧版主路径 28→15 丢 11 卖单+7 expired、bear 28→9、满仓分支只留 buy/filled）；③计数按 side 分开。沙箱复核：新鲜 watchlist 28→33 全保留。**改 orders 写盘逻辑后必须同时跑沙箱三场景（主路径/bear/满仓）+ check_pipeline**。
+- **【硬约束】`*_20d` 因子与流动性门槛必须切 `rows[-20:]`**（曾对 450 日全历史取值致 universe 虚增 1810→2100）。
+- 必须全市场选股（市值 top300 口径与全量 Top50 仅重合 2%）。
 
-## Universe 收紧（2026-10-25，params v1.3）
-- 用户要求默认全开三个排除：北交所（.BJ）、双创板（300 创业板/688 科创板）、ST。params 升至 v1.3，universe 段新增 exclude_bj/exclude_gem_star/exclude_st + rules_detail，选股师 prompt 3b 同步显式化。
-- 池子规模实测（2026-10-25 全市场 5577 只）：剔北交所 353 → 5224；剔双创 1553（创业板936+科创板617）→ 3671；剔 ST 143 → 3528；再加原有 250 日次新过滤 → 3469。市值 top300 门槛 437 亿。
-- 影响预告：旧演示 Top20 中 6 只双创被排除（迈瑞、金山办公、联影、同花顺、温氏、东财）；按新规则本地重排 Top5 = 五粮液、伊利、川投能源、兴业、交行。
+## 数据陷阱
+- **orders.json 档位 day_\* 只刷 pending/cancelled，filled 档是成交日快照**：check_pipeline 校验 `fill_price == min(day_open, limit)`，误刷成当日行情会报「v2.4 成交价口径错误」；已覆盖则按 `fill_date` 对应 CSV 回填。orders 头部 `stop_loss/take_profit` 也是预览值，成交后必须按 actual_cost 重算（与 positions 对齐）。
+- **龙虎榜单位**：Tushare `top_list.net_amount` 原始单位是**元**。脚本曾 /1e4 后仍标 `net_amount_yi`（亿元），差 10000 倍（泸州老窖 4.61 亿被写成 46096.31 亿）。2026-10-31 已修正脚本：`net_amount_yi`=元/1e8，`net_amount_wan`=元/1e4，并新增 `unit` 字段；历史 20261026~20261030 六个目录已重取回填。下游引用一律看 `unit` 字段。
+- 双创排除须含 301/689（否则漏 476 只）；ST 名称含 *ST。
+- 财务缺失 = 股票出局，不是剔除因子。
+- tushare daily amount 单位千元：5000万门槛=50000。
+- fina_indicator 必带 ts_code；daily/weekly/fina 支持 25 只批量；balancesheet/stk_holdertrade/fina_audit 只能逐只。
+- 无权限（40203）：stk_factor、tushare news → 快讯走 westock。
 
-## 并行执行决策（2026-10-25）
-- 用户问"筛选定时任务能否多 agent 同时执行" → 结论：**不拆多个 automation，在选股师 prompt 内并行**（单一写者原则 + 横截面一致性不能拆）。
-- 选股师 prompt 已加【并行执行策略】：因子取证阶段用 Agent 工具派 3-4 个并行子 agent（daily×2 / weekly×1 / fina×1），子 agent 只回报汇总不回传原始数据；fina 缺口由主 agent 补派回退子 agent。
-- 不拆多 automation 的理由：① 横截面排名/市值中性化必须全 universe 一起算，拆开破坏一致性；② 多 automation 需额外汇总编排（时序+失败处理），链路变脆；③ 并发打同一数据源有触发限流风险。
-- 未来值得真拆的信号：universe 从 top200 扩到全市场 5000+ 只（数据量 28 倍），届时配合数据本地化工程重构。
+## 工程地基
+- git：E:/cashfree/agent → github.com/MmaoM0225/workbuddy-trade-agent.git（main）。
+- **git push 代理坑（2026-12-08 实证）**：`git config http.proxy` = `http://127.0.0.1:7897`（本机 Clash/VPN，非 WorkBuddy 的 58971）。代理未启动时报 `Failed to connect to github.com:443 over proxy 127.0.0.1`，清 env 变量无效（代理写在 git config 里）。解决：`git -c http.proxy= -c https.proxy= push origin main` 直连，成功。勿在代理报错后反复重试或改用 58971。
+- **装 PyPI 包必踩坑**：WorkBuddy 给子进程注入 `HTTP_PROXY=127.0.0.1:58971`（MCP 透明代理，白名单外一律 403，`env -u`/`NO_PROXY` 都无效）。正确姿势：`python investor/_shared/fetch_wheels.py <pkg>`（curl --noproxy 下 wheel）→ `.venv/Scripts/python.exe -m pip install --no-index --find-links tmp/wheels <pkg>`。项目已有 `.venv`（py3.13 + playwright 1.64.1），浏览器用 `channel="chrome"` 复用本机 Chrome。
+- `investor/` = UP 主内容采集与蒸馏子系统（与交易框架解耦）。`_shared/` 放通用基座，`<slug>/{knowledge,resource}` 每位 UP 主一套；素材只进 `resource/`，结论只进 `knowledge/`。
+- `check_pipeline.py`：schema+完整性+业务规则+tasks，退出码 0/1，总控每日调用。
+- 非交易日只追加 `data/skip_log.jsonl` 退出；告警走 agent-mail → ikdp5836@agent.qq.com（日限1封）。
+- 回测器：`test/scripts/replay_6y_v23.py`（环境变量 VETO_LOGIC/NM_VETO/POOL_N/CROWD_ON/TAG），汇总 `compare_replays.py`，报告生成 `make_backtest_report.py`。
+- **MCP 连接器故障排查顺序（2026-11-02 实证）**：脚本报 `KeyError: 'tushare'` = 连接器没注入 `CODEBUDDY_MCP_CONFIG`，**不是脚本 bug**。先 `list_installed_plugins` 看状态，任一金融连接器 auth-required 会连带把另一个健康连接器一起挡在配置外 → `reconnect_plugin` 修认证 → 原命令重跑。切勿改脚本、勿用 `~/.workbuddy/mcp.json` 的 `tushareMcp` 直连兜底（那会绕开官方代理链路且 westock 必然拿不到）。
+- **westock 401 的两种情形（2026-11-09 补）**：脚本报 `HTTP 401 需要用户重新授权` = 连接器已在配置里但 token 失效；**无人值守 automation 里 `reconnect_plugin` 会被判 refused/timeout，无法自愈**，只能降级采集并在 meta 记 `[connector]` 待人工补跑。`fetch_daily_mcp.py` 已支持 westock 不可用时 tushare-only 降级（缺失文件标 missing，degraded=true），不再整轮崩溃。
+- **降级必须双向（2026-11-20 补）**：两个金融连接器会**交替**掉线（11-09~11-19 是 westock 挂、tushare 正常；11-20 反转成 tushare 未注入、westock 恢复）。`fetch_daily_mcp.py` 现两个方向都能降级：tushare 缺失时 indices 走 `westock/data_quote`（amount 元→千元）、dragon_tiger 走 `westock/data_lhb`（netBuyAmount/1e8=亿元，过滤转债，转 ts_code）、交易日校验走 `westock/data_trade_calendar`；northbound 无等价口径，显式 missing。**降级数据可信度校验法：用 `pre_close` 与前一交易日 tushare 收盘逐项比对**（11-20 五指数全一致）。`tool_ranking` 虽报 totalStocks≈5580 但 date 滞后且无 OHLC/amount，**不能**替代 warehouse 全市场日线。
+- **成交额口径**：warehouse 全A（含北交所）比 westock 总评口径系统性高约 0.7-0.8%（11-06 16716.02 vs 16577.94 亿）。环比必须同口径，否则会被误读成 3-4pp 的额外放缩量。
 
-## 数据仓库 data/warehouse/（2026-10-25 建立）
-- 全市场数据本地化落库，18MB：daily/（21 个交易日全市场日线）、weekly/、fina/（118 文件）、daily_basic/20261023.csv（5572 只）、meta/stock_basic.csv（5577）+ suspend、research/。
-- **scores_full.csv = 1802 只 × 17 因子全量打分**（v1.3 口径：0 只双创/北交所/ST；全市场 5572 → 剔 2574 → 再剔次新/停牌/流动性<5000万/因子缺失 1196 → 1802）。
-- **选股必须走全市场**：旧"市值 top300 → 200 只"口径与实际全量 Top50 仅重合 1 只（2%），存在极端大盘偏误（银行 11 只占 22% vs 全量最大行业仅 10%）。选股师正式链路应直接用 warehouse 全量打分，不再做市值 top300 截断。
-- 跑选股/研究前先查 warehouse 数据日期，避免用 test/data 下的旧样本。
-
-## 工程地基（2026-10-24）
-- git 仓库：E:/cashfree/agent，远程 origin = https://github.com/MmaoM0225/workbuddy-trade-agent.git（main，凭据用系统已存，推送成功）。变更后记得 commit+push。
-- check_pipeline.py：schema + 数据完整性 + 业务规则（仅查已 populate 文件）；支持 --base/--date；退出码 0/1。总控每日调用。
-- 所有 agent 第一步校验 trade_cal，非交易日只追加 data/skip_log.jsonl 后退出；报告按运行日期命名（daily_<run_date>.md / position_review_<run_date>.md）。
-- 告警：总控发现 critical → mcp__agent-mail__SendMessage 发邮件到 ikdp5836@agent.qq.com（skip_confirmation=true，日限 1 封）；关闭=删 prompt 告警段。
-- automation 执行记忆写在 .workbuddy/memory/automations/<automation_id>/memory.md
-
-## 市场拥挤度（v2.2，2026-10-27 引入）
-- **定义**：成交额排名前 5% 个股成交额 ÷ 全市场成交额，**月度累计（MTD）口径**。禁用单日（单日偏高 3.5pp，套 45% 阈值会天天误报）。来源：邢不行《如何判断抱团行情？》YouTube `Fq4Le_j2E4g`。
-- **校准**：2026-06 实算 48.81% vs 视频 48.76%；2021-01 实算 48.54% vs 视频 49.51%。
-- **定位**：**覆盖层，不进六维方向总分**。45%+ 是双向信号（2008-09 熊底 48.99% 也触发），塞进方向轴会污染 regime。
-- **阈值**：<20 低迷 / 20-35 正常 / 35-45 升温（不干预）/ 45-50 警戒 / ≥50 恶化。45%+ 必须按上证 20 日涨跌幅区分性质：>0 抱团瓦解（收紧）、<-5% 低位反向集中（不收紧）。解除=回落 <45% 且连续 2 月环比下行。
-- **落点**：`scripts/compute_crowding.py` → `data/warehouse/crowding/{history.csv,latest.json}`；regime.json 输出 `crowding` 对象 + `position_cap_pct`；建仓经理与 build_orders_live.py **优先读 position_cap_pct**，缺失才回退 regime_base_position_pct。
-- **数据依赖**：数据员 23:00 步骤 2.5 跑 `update_warehouse.py --daily-only` 维护全市场日线。
-- **当前值（2026-10-26）**：41.18% watch/升温，环比 -1.69pp，距 45% 警戒 3.82pp；已从 2026-07 的 49.76% 连续三个月回落，抱团退潮中。
-
-## 测试隔离纪律（2026-10-27 教训）
-彩排脚本若需读正式状态文件（state/regime.json 等），**必须把模块 ROOT 指向 test/ 沙箱**，不要用「改正式文件→渲染→还原」的 try/finally 模式——渲染中途抛异常会跳过还原，正式文件被留在测试态（已发生一次）。。
+## 待拍板
+1. 初始模拟资金规模（暂 100 万）2. Tushare 积分级别 3. 实盘通道（推荐框架出指令+人工下单）4. **veto 是否回滚到 AND/5% 并保留扩池150**
